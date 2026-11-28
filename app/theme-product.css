@@ -13993,3 +13993,34 @@ html body.siteBg .siteChrome .siteRouteContent .outputReveal > b {
   color: #f2f7ff !important;
   -webkit-text-fill-color: #f2f7ff !important;
 }
+
+/* Keep the guided-coding prompt readable in the dark product theme. */
+html body.siteBg .siteChrome .siteRouteContent aside.guidePreview {
+  color: #f2f7ff !important;
+  background: #102b49 !important;
+  border: 1px solid #416991 !important;
+  border-top: 1px solid #416991 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html body.siteBg .siteChrome .siteRouteContent aside.guidePreview :is(b, p, span, small, label) {
+  color: #e7f0ff !important;
+  -webkit-text-fill-color: #e7f0ff !important;
+  opacity: 1 !important;
+}
+html body.siteBg .siteChrome .siteRouteContent aside.guidePreview > button.btn {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #2868bd !important;
+  border: 1px solid #5791df !important;
+  opacity: 1 !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+html body.siteBg .siteChrome .siteRouteContent aside.guidePreview > button.btn:disabled {
+  color: #e7f0ff !important;
+  -webkit-text-fill-color: #e7f0ff !important;
+  background: #385675 !important;
+  border-color: #587796 !important;
+  opacity: 1 !important;
+}
