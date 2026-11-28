@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { getDebugInputNotice } from "../lib/debug-input-notice.js";
+
+const failedTrial = { status: "fail", actual: "2.0" };
+const passedTrial = { status: "pass", actual: "7.0" };
+const runError = { status: "error", error: "ValueError" };
+const result = getDebugInputNotice({ codePassed: true, preview: { stdout: "2.0" }, comparison: failedTrial });
+assert.equal(result.kind, "mismatch");
+assert.match(result.title, /โค้ดถูกต้องแล้ว.*Input ยังไม่ตรงเป้าหมาย/);
+assert.equal(getDebugInputNotice({ codePassed: false, preview: { stdout: "2.0" }, comparison: failedTrial }), null);
+assert.equal(getDebugInputNotice({ codePassed: true, preview: null, comparison: failedTrial }), null);
+assert.equal(getDebugInputNotice({ codePassed: true, preview: { stdout: "7.0" }, comparison: passedTrial }), null);
+assert.equal(getDebugInputNotice({ codePassed: true, preview: { error: "ValueError" }, comparison: runError }).kind, "error");
+const lab = readFileSync(new URL("../components/MissionLab.js", import.meta.url), "utf8");
+const review = readFileSync(new URL("../components/MissionReview.js", import.meta.url), "utf8");
+assert.match(lab, /getDebugInputNotice\(\{ codePassed: allPassed, preview, comparison: debugComparison \}\)/);
+assert.match(lab, /inputNotice=\{debugInputNotice\}/);
+assert.match(review, /inputNotice \? inputNotice\.title : "ถูกต้อง ✓"/);
+console.log("Debug input-vs-code feedback checks passed");

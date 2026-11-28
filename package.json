@@ -1,0 +1,45 @@
+{
+  "name": "pylearning-next",
+  "version": "1.6.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "admin:set": "node --env-file=.env.local scripts/set-admin.mjs",
+    "admin:remove": "node --env-file=.env.local scripts/set-admin.mjs --remove",
+    "admin:list": "node --env-file=.env.local scripts/list-admins.mjs",
+    "verify": "node scripts/verify-project.mjs",
+    "test:regression": "node scripts/test-regression.mjs",
+    "test:source": "node scripts/check-source-consistency.mjs",
+    "test:hydration": "node scripts/test-chapter-hydration.mjs",
+    "test:client": "node scripts/test-client-state.mjs",
+    "test:ui": "node scripts/test-site-shell.mjs",
+    "test:multiplayer": "node scripts/test-multiplayer.mjs",
+    "test:ai-feedback": "node scripts/test-ai-feedback.mjs",
+    "test:multiplayer-feedback": "node scripts/test-multiplayer-feedback.mjs",
+    "test:debug": "node scripts/test-debug-tests.mjs",
+    "test:debug-custom": "node scripts/test-debug-custom-expected.mjs",
+    "test:ui-source": "node scripts/check-ui-product.mjs",
+    "test:ui-final": "node scripts/check-ui-finish.mjs",
+    "test:readiness": "node scripts/test-app-readiness.mjs",
+    "debug:firestore:audit": "node --env-file=.env.local scripts/fix-debug-missions.mjs",
+    "debug:firestore:apply": "node --env-file=.env.local scripts/fix-debug-missions.mjs --apply",
+    "test:debug-firestore": "node scripts/test-debug-firestore-fix.mjs",
+    "test:debug-targets": "node scripts/test-debug-all12-targets.mjs",
+    "test:cleanup": "node scripts/test-code-cleanup.mjs"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.4",
+    "firebase": "^12.2.1",
+    "firebase-admin": "^14.3.0",
+    "framer-motion": "^12.23.12",
+    "next": "^15.5.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  }
+}

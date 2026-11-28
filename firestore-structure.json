@@ -1,0 +1,264 @@
+{
+  "name": "PyLearning Firestore structure",
+  "version": "1.0",
+  "description": "เอกสารอธิบายโครงสร้างจากโค้ดปัจจุบัน ไม่ใช่ไฟล์นำเข้าข้อมูลหรือ JSON Schema สำหรับ validation",
+  "scope": "ตรวจจาก source code ไม่ได้ตรวจเอกสารหรือ Rules ที่ deploy ใน Firebase จริง",
+  "conventions": {
+    "fields": "ชื่อฟิลด์และชนิดข้อมูลที่พบในโค้ด ฟิลด์บางตัวเกิดขึ้นภายหลังจึงไม่ได้บังคับว่าทุกเอกสารต้องมีครบ",
+    "Timestamp": "Firestore Timestamp; Date และ serverTimestamp() ถูกเก็บเป็น Timestamp",
+    "ISODateTime": "string รูปแบบ ISO 8601 ไม่ใช่ Firestore Timestamp",
+    "DateString": "string YYYY-MM-DD หรือ string ว่างในค่าเริ่มต้น",
+    "map<K,V>": "object ที่มี key แบบ K และ value แบบ V",
+    "chapterKey": "ch{chapterId} เช่น ch1",
+    "relationships": "ความสัมพันธ์เชิงตรรกะ ไม่มี foreign key บังคับโดย Firestore"
+  },
+  "definitions": {
+    "auditFields": {
+      "createdBy": "string | null",
+      "createdAt": "Timestamp",
+      "updatedBy": "string",
+      "updatedAt": "Timestamp"
+    },
+    "officialProgress": {
+      "totalExp": "number",
+      "exp": "number (คำนวณจาก totalExp)",
+      "level": "number (คำนวณจาก totalExp)",
+      "dailyDate": "DateString",
+      "dailyAnswered": "number",
+      "dailyCorrect": "number",
+      "dailyQuestionKeys": "string[]",
+      "currentStreak": "number",
+      "maxStreak": "number",
+      "learningStreak": "number",
+      "bestLearningStreak": "number",
+      "lastLearningDate": "DateString",
+      "learningDates": "DateString[]",
+      "mistakeBook": "array<{chapterId:number, questionId:number}>",
+      "highestStage": "number (เลขบทที่ปลดล็อกสูงสุด)",
+      "stageProgress": "map<chapterKey,number> (ด่านสูงสุดที่ผ่าน 1..3)",
+      "bestScores": "map<chapterKey,number>",
+      "challengeScore": "number",
+      "chapterChallengeScores": "map<chapterKey,number>",
+      "completedCodeMissions": "string[]",
+      "completedDebugMissions": "string[]",
+      "completedFinalMissions": "string[]",
+      "codeCompletedChapters": "number[]",
+      "debugCompletedChapters": "number[]",
+      "finalCompletedChapters": "number[]",
+      "revealedCodeSolutions": "string[]",
+      "revealedDebugSolutions": "string[]",
+      "revealedFinalSolutions": "string[]",
+      "rewardedQuiz": "string[] (legacy อ่านอย่างเดียวสำหรับข้อมูลเดิม)",
+      "updatedAt": "ISODateTime"
+    },
+    "quizReceipt": {
+      "hash": "string (SHA-256 ของคำตอบ)",
+      "correct": "boolean",
+      "checkedAt": "Timestamp"
+    },
+    "multiplayerAnswer": {
+      "response": "number | string | array | map | null (ตามประเภทคำถาม)",
+      "correct": "boolean",
+      "format": "choice | fill_blank | code_order | matching | output",
+      "answeredAt": "ISODateTime"
+    }
+  },
+  "collections": {
+    "users": {
+      "path": "users/{uid}",
+      "documentId": "Firebase Authentication UID",
+      "fields": {
+        "username": "string",
+        "email": "string",
+        "official": "definition:officialProgress",
+        "settings": { "theme": "light | dark | classic" },
+        "aiUsage": { "date": "DateString", "count": "number", "lastStartedAt": "number (Unix milliseconds)" },
+        "updatedByAdmin": "string",
+        "updatedAt": "Timestamp",
+        "progressResetBy": "string",
+        "progressResetAt": "Timestamp"
+      },
+      "access": "Client อ่านและแก้โปรไฟล์ตัวเองได้ ยกเว้น official และ aiUsage ซึ่งเขียนได้เฉพาะ server",
+      "subcollections": {
+        "quizRewards": {
+          "path": "users/{uid}/quizRewards/ch{chapterId}-q{questionId}",
+          "fields": { "chapterId": "number", "questionId": "number", "rewardedAt": "Timestamp", "exp": "number" },
+          "purpose": "หลักฐานรับ EXP ครั้งเดียวต่อข้อ",
+          "access": "server only"
+        },
+        "quizStageRuns": {
+          "path": "users/{uid}/quizStageRuns/ch{chapterId}-s{stage}-{runId}",
+          "fields": {
+            "runId": "string", "chapterId": "number", "stage": "number (1..3)",
+            "answers": "map<questionId,definition:quizReceipt>",
+            "completed": "boolean", "updatedAt": "Timestamp", "expiresAt": "Timestamp"
+          },
+          "retention": "ตั้ง expiresAt เป็น 48 ชั่วโมง และลบเมื่อสรุปผลสำเร็จ; ต้องเปิด TTL แยกใน Firebase หากต้องการล้างข้อมูลค้าง",
+          "access": "server only"
+        },
+        "missionScoreAwards": {
+          "path": "users/{uid}/missionScoreAwards/{kind}_{missionId}",
+          "fields": {
+            "uid": "string", "kind": "code | debug | final", "missionId": "string", "chapterId": "number",
+            "awarded": "number", "deducted": "boolean", "awardedAt": "Timestamp",
+            "deductedAt": "Timestamp", "deductedAmount": "number"
+          },
+          "purpose": "หลักฐานคะแนน Mission และการหักคะแนนเมื่อเปิดเฉลย",
+          "access": "server only"
+        }
+      }
+    },
+    "chapters": {
+      "path": "chapters/ch{chapterId}",
+      "fields": {
+        "order": "number", "icon": "string", "title": "string", "description": "string",
+        "objectives": "string[]", "published": "boolean", "questionCounts": "map<stage,number>",
+        "audit": "definition:auditFields (ฟิลด์อยู่ระดับบนของเอกสาร ไม่ใช่ object ชื่อ audit)"
+      },
+      "access": "server only"
+    },
+    "chapterMeta": {
+      "path": "chapterMeta/counter",
+      "fields": { "lastChapterId": "number" },
+      "access": "server only (Client ไม่มี allow rule)"
+    },
+    "questionBank": {
+      "path": "questionBank/ch{chapterId}",
+      "fields": { "chapterId": "number", "lastQuestionId": "number", "updatedAt": "Timestamp" },
+      "access": "server only",
+      "subcollections": {
+        "questions": {
+          "path": "questionBank/ch{chapterId}/questions/{questionId}",
+          "documentId": "เลขข้อแปลงเป็น string",
+          "fields": {
+            "stage": "number (1..3)", "question": "string", "code": "string", "difficulty": "string",
+            "exp": "number", "skill": "string", "hint": "string", "explanation": "string",
+            "type": "practice | final", "active": "boolean", "order": "number",
+            "responseType": "choice | fill_blank | code_order | matching | output",
+            "audit": "definition:auditFields (ฟิลด์อยู่ระดับบน)"
+          },
+          "conditionalFields": {
+            "choice": { "choices": "string[]", "answer": "number (index เริ่มที่ 0)" },
+            "fill_blank": { "answerText": "string", "acceptedAnswers": "string[]" },
+            "output": { "answerText": "string", "acceptedAnswers": "string[]", "expectedOutput": "string" },
+            "code_order": { "orderLines": "string[]", "answerText": "string" },
+            "matching": { "matchPairs": "array<{left:string,right:string}>" }
+          },
+          "access": "server only เพราะมีเฉลย"
+        }
+      }
+    },
+    "lessonBank": {
+      "path": "lessonBank/ch{chapterId}",
+      "fields": {
+        "chapterId": "number", "title": "string", "summary": "string", "keyPoints": "string[]",
+        "examples": "array<{title:string,code:string,note:string}>", "tip": "string",
+        "createdAt": "Timestamp", "updatedAt": "Timestamp"
+      },
+      "access": "server only"
+    },
+    "missions": {
+      "path": "missions/{missionId}",
+      "fields": {
+        "id": "string", "kind": "code | debug | final", "chapterId": "number", "title": "string",
+        "skill": "string", "skills": "string[]", "prompt": "string", "description": "string",
+        "objective": "string", "gradingCriteria": "string", "starterCode": "string",
+        "hints": "string[]", "hint": "string", "exp": "number", "difficulty": "string",
+        "requiredForProgress": "boolean", "active": "boolean", "order": "number",
+        "completionScore": "number", "source": "string", "sampleInput": "string",
+        "metadata": "map", "audit": "definition:auditFields (ฟิลด์อยู่ระดับบน)"
+      },
+      "optionalFields": {
+        "brokenCode": "string (Debug)",
+        "testCases": "array<{label:string,input:string,expected:string}> (Debug หรือข้อมูลเดิม)",
+        "testCount": "number", "fullTestCount": "number",
+        "solution": "string", "solutionCode": "string", "answerCode": "string",
+        "correctCode": "string", "referenceSolution": "string"
+      },
+      "access": "server only; API ส่งเฉพาะฟิลด์ที่อนุญาตให้ผู้เรียนเห็น"
+    },
+    "appSettings": {
+      "path": "appSettings/gameplay",
+      "fields": {
+        "dailyAnswerGoal": "number (1..100, default 10)",
+        "dailyCorrectGoal": "number (1..dailyAnswerGoal, default 7)",
+        "multiplayerQuestionSeconds": "number (10..180, default 30)",
+        "aiDailyLimit": "number (1..500, default 50)",
+        "updatedBy": "string", "updatedAt": "Timestamp"
+      },
+      "access": "server only"
+    },
+    "missionAttempts": {
+      "path": "missionAttempts/{uid}_{kind}_{missionId}",
+      "fields": {
+        "uid": "string", "kind": "code | debug | final", "missionId": "string", "chapterId": "number",
+        "nonce": "string (UUID)", "sample": "boolean", "status": "pending | grading",
+        "createdAt": "Timestamp", "expiresAt": "Timestamp",
+        "assignment": { "title": "string", "prompt": "string", "objective": "string", "gradingCriteria": "string" }
+      },
+      "retention": "หมดอายุหลัง 15 นาที และลบหลังบันทึกผลสำเร็จ; TTL ต้องตั้งแยก",
+      "access": "server only"
+    },
+    "multiplayerRooms": {
+      "path": "multiplayerRooms/{roomId}",
+      "documentId": "Firestore auto ID",
+      "fields": {
+        "chapterId": "number", "stage": "number (1..3)", "hostUid": "string",
+        "status": "waiting | playing | finished", "createdAt": "Timestamp", "startedAt": "Timestamp | null",
+        "questionSeconds": "number", "timeSkippedMs": "number (server only)",
+        "reviewPauseMs": "number (total 5-second answer review pauses; server only)",
+        "reviewUntilMs": "number (review ends at Unix milliseconds; server only)",
+        "reviewQuestionIndex": "number (question shown during review; server only)",
+        "finishedAt": "Timestamp", "hostForfeited": "boolean"
+      },
+      "earlyAdvance": "เมื่อผู้เล่นที่ไม่ได้ left/forfeit ตอบครบ ให้แสดงเฉลยข้อปัจจุบันและนับถอยหลัง 5 วินาทีร่วมกันก่อนเริ่มข้อถัดไป",
+      "access": "บัญชีที่ล็อกอินอ่านได้; host สร้าง แก้ ลบห้องได้ แต่ Client เขียนฟิลด์ควบคุมเวลาและ review ไม่ได้",
+      "subcollections": {
+        "players": {
+          "path": "multiplayerRooms/{roomId}/players/{uid}",
+          "fields": {
+            "uid": "string", "username": "string", "score": "number (ติดลบได้)",
+            "answered": "map<questionIndex,definition:multiplayerAnswer> (index เริ่มที่ 0)",
+            "status": "active | left | forfeit (บางเส้นทางเข้าร่วมไม่ได้บันทึก status)",
+            "joinedAt": "Timestamp", "leftAt": "Timestamp", "forfeit": "boolean"
+          },
+          "access": "บัญชีที่ล็อกอินอ่านได้; เจ้าของสร้าง score=0 และ answered ว่างได้ ลบของตัวเองได้; update ผ่าน server เท่านั้น"
+        }
+      }
+    },
+    "multiplayerHistory": {
+      "path": "multiplayerHistory/{roomId}_{uid}",
+      "fields": {
+        "roomId": "string", "uid": "string", "username": "string", "chapterId": "number", "stage": "number",
+        "score": "number", "totalPlayers": "number", "placement": "number | null",
+        "result": "forfeit | completed", "reason": "string", "startedAt": "Timestamp | null", "endedAt": "Timestamp"
+      },
+      "access": "server only; ผู้ใช้ขอประวัติของตัวเองผ่าน API"
+    }
+  },
+  "legacyOrReservedCollections": {
+    "questions": "Collection รุ่นเก่า มี Rules ปิดการอ่านและเขียนจาก Client",
+    "adminMeta": "มี Rules สำหรับข้อมูล maintenance แต่ไม่พบเส้นทางเขียนในโค้ดปัจจุบัน จึงไม่กำหนดฟิลด์"
+  },
+  "externalIdentity": {
+    "service": "Firebase Authentication",
+    "fields": ["uid", "email", "disabled", "customClaims.admin", "metadata.creationTime"],
+    "note": "สิทธิ์ admin และ disabled อยู่ใน Firebase Auth ไม่ใช่ฟิลด์ที่ใช้กำหนดสิทธิ์ใน users document"
+  },
+  "relationships": [
+    { "from": "users/{uid}", "to": "Firebase Authentication user", "via": "uid" },
+    { "from": "lessonBank/chN", "to": "chapters/chN", "via": "document ID / chapterId" },
+    { "from": "questionBank/chN", "to": "chapters/chN", "via": "document ID / chapterId" },
+    { "from": "missions/{missionId}", "to": "chapters/chN", "via": "chapterId" },
+    { "from": "missionAttempts/{attemptId}", "to": "missions/{missionId}", "via": "missionId" },
+    { "from": "multiplayerRooms/{roomId}", "to": "chapters/chN", "via": "chapterId" },
+    { "from": "multiplayerRooms/{roomId}/players/{uid}", "to": "users/{uid}", "via": "document ID / uid" },
+    { "from": "multiplayerHistory/{historyId}", "to": "multiplayerRooms/{roomId}", "via": "roomId" }
+  ],
+  "sourceFiles": [
+    "firestore.rules", "lib/official-defaults.js", "lib/server/secure-game.js", "lib/server/multiplayer-game.js",
+    "lib/server/content-store.js", "lib/server/content-admin.js", "lib/server/chapter-bootstrap.js",
+    "lib/server/app-settings.js", "app/api/admin/content/route.js", "app/api/admin/missions/route.js",
+    "app/api/admin/users/route.js", "app/register/page.js", "app/multiplayer/page.js", "app/multiplayer/room/page.js"
+  ]
+}

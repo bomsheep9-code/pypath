@@ -1,0 +1,9 @@
+.env.local
+.next/
+.next-dev/
+.next-check/
+node_modules/
+.vercel/
+*service-account*.json
+firebase-admin*.json
+private-seed/
