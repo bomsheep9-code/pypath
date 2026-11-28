@@ -133,7 +133,7 @@ export default function Login() {
             <img className="authBrandIcon" src="/icon.png" width="64" height="64" alt="" />
             <p className="authOverline">ยินดีต้อนรับกลับสู่ PyLearning</p>
             <h1 id="login-heading">{mode === "reset" ? "ตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบ"}</h1>
-            <p>{mode === "reset" ? "กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์ให้คุณตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบ แล้วเรียน Python ต่อจากครั้งที่แล้ว"}</p>
+            {mode === "reset" && <p>กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์ให้คุณตั้งรหัสผ่านใหม่</p>}
           </div>
           <form className="loginForm" onSubmit={(event) => { event.preventDefault(); if (mode === "login") login(); else sendReset(); }}>
             <div className="loginFieldGroup">
